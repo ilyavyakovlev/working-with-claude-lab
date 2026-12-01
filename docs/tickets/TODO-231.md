@@ -27,6 +27,12 @@ and label colours of the two SVG charts.
   in the dark theme.
 - **AC-3** The choice is persisted in `localStorage` and restored on load, so a
   refresh keeps the theme the user picked.
+- **AC-4** When nothing valid is stored, the dashboard starts in the dark theme.
+  The operating system setting (`prefers-color-scheme`) is ignored. A stored
+  choice always wins.
+- **AC-5** "Readable" means WCAG AA in both themes: chart labels and values have a
+  contrast ratio of at least 4.5:1 against the panel background, and chart bars at
+  least 3:1.
 
 Fences:
 
@@ -36,7 +42,7 @@ Fences:
 
 ## Open questions
 
-- Default theme when nothing is stored: light, dark, or follow the OS setting?
+- None. Default theme resolved as AC-4 (dark, ignore the OS setting).
 
 ## Definition of done
 

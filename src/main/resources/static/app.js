@@ -13,6 +13,7 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'ops-dashboard-theme';
 
   // ---------- API client ----------
 
@@ -100,6 +101,11 @@
   /** Whole days from today to a date. Negative when the date has passed. */
   function daysUntil(iso, today) {
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
+  }
+
+  /** A stored 'light' or 'dark' is kept; anything else (nothing, junk) means dark. The OS setting is ignored. */
+  function resolveTheme(stored) {
+    return stored === 'light' || stored === 'dark' ? stored : 'dark';
   }
 
   // ---------- App ----------
@@ -345,6 +351,45 @@
       });
     });
 
+    // ---------- Theme (before the API, so it applies even when the API is down) ----------
+
+    var themeToggle = document.getElementById('theme-toggle');
+    var storage = null;
+    try {
+      storage = document.defaultView && document.defaultView.localStorage;
+    } catch (e) {
+      storage = null;
+    }
+
+    function readStoredTheme() {
+      try {
+        return storage ? storage.getItem(THEME_KEY) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applyTheme(theme) {
+      var next = theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      themeToggle.textContent = next === 'light' ? 'Light theme' : 'Dark theme';
+      themeToggle.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    }
+
+    applyTheme(resolveTheme(readStoredTheme()));
+
+    themeToggle.addEventListener('click', function () {
+      var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(theme);
+      try {
+        if (storage) {
+          storage.setItem(THEME_KEY, theme);
+        }
+      } catch (e) {
+        // Storage full or disabled: the theme still changes for this page view.
+      }
+    });
+
     var ready = api.health().then(function (health) {
       state.today = health.today;
       var range = applyPreset(DEFAULT_PRESET_DAYS, state.today);
@@ -372,7 +417,8 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    resolveTheme: resolveTheme
   };
 
   if (typeof module !== 'undefined') {
